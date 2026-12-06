@@ -7,6 +7,7 @@ Statut des étapes : **testé** (réalisé avec succès), **à tester** (libell�
 ## Ce qu'il faut savoir
 
 - Les sauvegardes sont automatiques et quotidiennes, conservées **30 jours** sur l'offre Grow (45 jours sur Cloud, 90 jours sur Pro).
+- Elles passent **la nuit** (constaté entre 01:50 et 02:20) : une modification faite dans la journée n'entre dans une sauvegarde que la nuit suivante.
 - JetBackup 5 distingue les **sauvegardes de fichiers** (le dossier du compte, `/home/<compte>`) et les **sauvegardes de bases de données**. Un site WordPress en a besoin des deux.
 - Les sauvegardes restent chez o2switch : **une copie hors de l'hébergeur** est nécessaire avant toute opération risquée (changement d'offre, migration, mise à jour majeure).
 - L'outil « WP Tiger » sauvegarde **tout le site** : il convient pour une copie complète, pas pour récupérer un seul fichier.
@@ -86,23 +87,31 @@ Résultat de l'essai : un brouillon et un fichier témoins posés après la sauv
 | Site entier inutilisable | **Restaurer le site entier**, en dernier recours |
 | Copie de précaution | **Télécharger une sauvegarde** |
 
-## Restaurer un fichier *(à tester)*
+## Restaurer un fichier *(testé)*
 
 1. cPanel › **JetBackup 5** › **Sauvegardes de fichiers**.
-2. Choisir la sauvegarde la plus récente d'avant l'incident.
+2. Choisir la sauvegarde la plus récente d'avant l'incident (lire sa date).
 3. Cliquer sur **Changer les fichiers**, puis naviguer jusqu'au dossier du fichier (par exemple `<site>/wp-content/uploads/2026/11/`).
 4. Cocher **uniquement** le fichier voulu, puis **Restaurer**.
-5. Suivre la tâche dans la **file d'attente** (*Queue*) jusqu'à son terme.
-6. Vérifier : le fichier est revenu (même taille, même date) et la page qui l'utilise s'affiche.
+5. Suivre la tâche dans la **file d'attente** : elle s'appelle « Restaurer » (avec le compte et la priorité) et doit finir au statut **Terminé**. Quelques secondes pour un petit fichier.
+6. Vérifier : le fichier est revenu (même contenu, et même date que dans la sauvegarde) et la page qui l'utilise s'affiche.
 
-Piège constaté lors d'un premier essai : une restauration a remis **tout le site** à l'état d'une sauvegarde, pas seulement le fichier visé. L'outil utilisé (JetBackup ou WP Tiger, qui restaure un site entier) n'a pas pu être identifié : la restauration ciblée d'un seul fichier avec JetBackup reste à vérifier. Voir « Après une restauration ».
+Résultat de l'essai : seul le fichier coché a été remis, avec son contenu, sa date et ses droits d'origine. Un autre fichier, posé dans le même dossier après la sauvegarde, est resté en place. Le reste de `wp-content` (plus de 2 500 fichiers, comparés par empreinte) et la base n'ont pas bougé.
 
-## Restaurer la base de données *(à tester)*
+Lors d'un premier essai, une restauration avait remis **tout le site** à l'état d'une sauvegarde. La restauration ciblée de JetBackup n'en est pas la cause. Pour récupérer un fichier, ne jamais passer par WP Tiger, qui restaure un site entier.
 
-1. Avant : télécharger une sauvegarde de la base actuelle (voir plus bas), car la restauration écrase les contenus saisis depuis la sauvegarde.
+## Restaurer la base de données *(testé)*
+
+1. Avant : exporter la base actuelle (`wp db export` dans un dossier privé du compte, hors du dossier du site, ou télécharger une sauvegarde, voir plus bas), car la restauration écrase les contenus saisis depuis la sauvegarde.
 2. cPanel › **JetBackup 5** › **Sauvegardes de bases de données**.
-3. Choisir la sauvegarde, puis la base du site (celle indiquée dans `wp-config.php`, constante `DB_NAME`), puis **Restaurer**.
-4. Suivre la file d'attente, puis vérifier le site.
+3. Choisir la sauvegarde (lire sa date), puis la base du site (celle indiquée dans `wp-config.php`, constante `DB_NAME`), puis **Restaurer**.
+4. Suivre la tâche « Restaurer » dans la **file d'attente** jusqu'au statut **Terminé** (quelques secondes pour la base d'un site vitrine), puis vérifier le site selon « Après une restauration ».
+
+La restauration remet les données dans la **même** base : même nom, même utilisateur, mêmes tables. `wp-config.php` n'est pas à modifier.
+
+Résultat de l'essai : une option témoin modifiée après la sauvegarde est revenue à sa valeur sauvegardée. Le nom de la base, les tables, la page d'accueil, les comptes, les extensions, la visibilité pour les moteurs et la connexion Novamira sont restés identiques, et les fichiers n'ont pas bougé.
+
+Une fois la vérification faite, supprimer l'export de l'étape 1 s'il n'est plus utile : il contient toutes les données du site.
 
 ## Restaurer le site entier *(à tester ; dernier recours)*
 
